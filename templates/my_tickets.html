@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Tickets</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .tickets-container {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .ticket-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+        }
+        
+        .ticket-card.used {
+            border-left-color: #6c757d;
+            opacity: 0.7;
+        }
+        
+        .ticket-card.cancelled {
+            border-left-color: #dc3545;
+            opacity: 0.7;
+        }
+        
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .ticket-code {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        
+        .status-badge.active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.used {
+            background: #d6d8db;
+            color: #383d41;
+        }
+        
+        .status-badge.cancelled {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .ticket-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .info-item {
+            color: #666;
+        }
+        
+        .info-item strong {
+            color: #333;
+            display: block;
+            margin-bottom: 3px;
+        }
+        
+        .route-visual {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .route-visual .station {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .route-visual .arrow {
+            color: #999;
+        }
+        
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            padding: 40px;
+        }
+        
+        .no-tickets {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            color: #666;
+        }
+        
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: white;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 Mes Tickets</h1>
+            <div class="search-box">
+                <input type="text" id="user_id" placeholder="Entrez votre ID utilisateur" value="user_123">
+                <button class="btn" onclick="loadTickets()">Rechercher</button>
+            </div>
+        </div>
+        
+        <div id="loading" class="loading" style="display: none;">
+            Chargement des tickets...
+        </div>
+        
+        <div id="tickets" class="tickets-container"></div>
+        
+        <a href="/" class="back-link">← Retour à l'accueil</a>
+    </div>
+    
+    <script>
+        async function loadTickets() {
+            const userId = document.getElementById('user_id').value;
+            
+            if (!userId) {
+                alert('Veuillez entrer votre ID utilisateur');
+                return;
+            }
+            
+            const loadingDiv = document.getElementById('loading');
+            const ticketsDiv = document.getElementById('tickets');
+            
+            loadingDiv.style.display = 'block';
+            ticketsDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch(`/api/tickets/my_tickets/?user_id=${userId}`);
+                const data = await response.json();
+                
+                loadingDiv.style.display = 'none';
+                
+                if (data.success && data.tickets.length > 0) {
+                    displayTickets(data.tickets);
+                } else {
+                    ticketsDiv.innerHTML = `
+                        <div class="no-tickets">
+                            <h2>Aucun ticket trouvé</h2>
+                            <p>Vous n'avez pas encore acheté de tickets.</p>
+                            <a href="/buy/" class="btn" style="display: inline-block; margin-top: 20px;">Acheter un ticket</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                loadingDiv.style.display = 'none';
+                ticketsDiv.innerHTML = `
+                    <div class="no-tickets">
+                        <h2>❌ Erreur</h2>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function displayTickets(tickets) {
+            const ticketsDiv = document.getElementById('tickets');
+            
+            tickets.forEach(ticket => {
+                const statusClass = ticket.status.toLowerCase();
+                const statusText = {
+                    'ACTIVE': 'Actif',
+                    'USED': 'Utilisé',
+                    'CANCELLED': 'Annulé',
+                    'EXPIRED': 'Expiré'
+                }[ticket.status] || ticket.status;
+                
+                const purchaseDate = new Date(ticket.purchase_date).toLocaleDateString('fr-FR', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                const validUntil = new Date(ticket.valid_until).toLocaleDateString('fr-FR', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                const ticketHtml = `
+                    <div class="ticket-card ${statusClass}">
+                        <div class="ticket-header">
+                            <div class="ticket-code">${ticket.ticket_code}</div>
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                        </div>
+                        
+                        <div class="ticket-info">
+                            <div class="info-item">
+                                <strong>Type</strong>
+                                ${ticket.ticket_type === 'SINGLE' ? 'Trajet Simple' : 
+                                  ticket.ticket_type === 'RETURN' ? 'Aller-Retour' : 'Pass Journalier'}
+                            </div>
+                            <div class="info-item">
+                                <strong>Prix</strong>
+                                ${ticket.price} DH
+                            </div>
+                            <div class="info-item">
+                                <strong>Acheté le</strong>
+                                ${purchaseDate}
+                            </div>
+                            <div class="info-item">
+                                <strong>Valide jusqu'à</strong>
+                                ${validUntil}
+                            </div>
+                        </div>
+                        
+                        <div class="route-visual">
+                            <span class="station">${ticket.departure_station}</span>
+                            <span class="arrow">→</span>
+                            <span class="station">${ticket.arrival_station}</span>
+                        </div>
+                        
+                        <div style="margin-top: 10px; color: #666; font-size: 0.9rem;">
+                            ${ticket.route_name}
+                        </div>
+                    </div>
+                `;
+                
+                ticketsDiv.innerHTML += ticketHtml;
+            });
+        }
+        
+        // Charger automatiquement au démarrage
+        window.addEventListener('load', () => {
+            loadTickets();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: ticket_postgres
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: tickets_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ticket_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgresAdmin"]  
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Django Application
+  ticket_service:
+    build: .
+    container_name: ticket_service
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SECRET_KEY=votre-cle-secrete-changez-moi
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=tickets_db
+      - POSTGRES_USER=${POSTGRES_USER}   
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD} 
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ticket_network
+    volumes:
+      - .:/app
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+
+volumes:
+  postgres_data:
+
+networks:
+  ticket_network:
+    driver: bridge

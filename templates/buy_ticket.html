@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acheter un Ticket</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .ticket-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .ticket-code {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🎫 Acheter un Ticket</h1>
+            
+            <form id="ticketForm">
+                <div class="form-group">
+                    <label for="user_id">ID Utilisateur:</label>
+                    <input type="text" id="user_id" required value="user_123">
+                </div>
+                
+                <div class="form-group">
+                    <label for="route_id">ID Trajet:</label>
+                    <input type="text" id="route_id" required value="route_456">
+                </div>
+                
+                <div class="form-group">
+                    <label for="ticket_type">Type de Ticket:</label>
+                    <select id="ticket_type" required>
+                        <option value="SINGLE">Trajet Simple (15 DH)</option>
+                        <option value="RETURN">Aller-Retour (25 DH)</option>
+                        <option value="DAY_PASS">Pass Journalier (40 DH)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="route_name">Nom du Trajet:</label>
+                    <input type="text" id="route_name" required value="Ligne 1 - Centre Ville">
+                </div>
+                
+                <div class="form-group">
+                    <label for="departure_station">Station Départ:</label>
+                    <input type="text" id="departure_station" required value="Gare Centrale">
+                </div>
+                
+                <div class="form-group">
+                    <label for="arrival_station">Station Arrivée:</label>
+                    <input type="text" id="arrival_station" required value="Aéroport">
+                </div>
+                
+                <div class="form-group">
+                    <label for="payment_method">Méthode de Paiement:</label>
+                    <select id="payment_method">
+                        <option value="CARD">Carte Bancaire</option>
+                        <option value="CASH">Espèces</option>
+                        <option value="MOBILE">Paiement Mobile</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn" id="submitBtn">
+                    Acheter le Ticket
+                </button>
+            </form>
+            
+            <div id="result" class="result"></div>
+            
+            <a href="/" class="back-link">← Retour à l'accueil</a>
+        </div>
+    </div>
+    
+    <script>
+        const prices = {
+            'SINGLE': 15,
+            'RETURN': 25,
+            'DAY_PASS': 40
+        };
+        
+        document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const resultDiv = document.getElementById('result');
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Traitement en cours...';
+            
+            const ticketType = document.getElementById('ticket_type').value;
+            const price = prices[ticketType];
+            
+            const ticketData = {
+                user_id: document.getElementById('user_id').value,
+                route_id: document.getElementById('route_id').value,
+                ticket_type: ticketType,
+                route_name: document.getElementById('route_name').value,
+                departure_station: document.getElementById('departure_station').value,
+                arrival_station: document.getElementById('arrival_station').value,
+                price: price,
+                payment_method: document.getElementById('payment_method').value,
+                payment_reference: 'PAY-' + Date.now()
+            };
+            
+            try {
+                const response = await fetch('/api/tickets/purchase/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(ticketData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.style.display = 'block';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Ticket acheté avec succès!</h3>
+                        <div class="ticket-info">
+                            <p><strong>Code du ticket:</strong></p>
+                            <div class="ticket-code">${data.ticket.ticket_code}</div>
+                            <p><strong>Prix:</strong> ${data.ticket.price} DH</p>
+                            <p><strong>Type:</strong> ${data.ticket.ticket_type}</p>
+                            <p><strong>Valide jusqu'à:</strong> ${new Date(data.ticket.valid_until).toLocaleString('fr-FR')}</p>
+                            <p><strong>Trajet:</strong> ${data.ticket.departure_station} → ${data.ticket.arrival_station}</p>
+                        </div>
+                    `;
+                    document.getElementById('ticketForm').reset();
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `
+                    <h3>❌ Erreur</h3>
+                    <p>${error.message}</p>
+                `;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Acheter le Ticket';
+            }
+        });
+    </script>
+</body>
+</html>
